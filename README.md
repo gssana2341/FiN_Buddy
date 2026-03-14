@@ -37,11 +37,48 @@
 - มี API Key ของ OpenAI (หรือ OpenRouter)
 
 ### 2. ตั้งค่าไฟล์ .env
-สร้างไฟล์ `.env` (ใช้ `.env.example` เป็นแนวทาง) และใส่ค่าคีย์ต่างๆ:
+สร้างไฟล์ `.env` (ใช้ `.env.example` เป็นแนวทาง) โดยระบุค่าดังนี้:
+
 ```env
-OPENAI_API_KEY=your_key_here
-LINE_CHANNEL_ACCESS_TOKEN=your_token_here
-# และค่าอื่นๆ ตามความเหมาะสม
+# App
+NODE_ENV=development
+PORT=3000
+APP_URL=http://localhost
+SERVICE_API_KEY=your_internal_api_key
+
+# Database
+DB_HOST=postgres
+DB_PORT=5432
+DB_NAME=finbuddy
+DB_USER=finbuddy
+DB_PASSWORD=your_db_password
+
+# Redis
+REDIS_HOST=redis
+REDIS_PORT=6379
+
+# MinIO / S3
+STORAGE_ENDPOINT=http://minio:9000
+STORAGE_BUCKET=receipts
+STORAGE_ACCESS_KEY=your_minio_access_key
+STORAGE_SECRET_KEY=your_minio_secret_key
+STORAGE_REGION=us-east-1
+
+# AI
+OPENAI_API_KEY=your_openai_or_openrouter_key
+OPENAI_BASE_URL=https://openrouter.ai/api/v1
+OPENAI_MODEL=anthropic/claude-3.5-sonnet
+
+# Auth
+JWT_SECRET=your_jwt_secret
+JWT_EXPIRES_IN=7d
+
+# Encryption (AES-256)
+ENCRYPTION_KEY=your_32_byte_hex_encryption_key
+
+# n8n
+N8N_PASSWORD=your_n8n_admin_password
+N8N_WEBHOOK_URL=http://n8n:5678/webhook/receipt-done
 ```
 
 ### 3. รันระบบ
