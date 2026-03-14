@@ -13,10 +13,15 @@ ONLY extract what is visible in the image.
 
 Classification Rules:
 1. "document_type": 
-   - "Tax Invoice (Full)": Full tax invoice with complete buyer/seller details.
-   - "Tax Invoice (ABB)": Abbreviated tax invoice or receipt typically from thermal printers.
-   - "Retail Receipt": Standard receipts that aren't tax invoices.
-   - "Bank Slip": Banking transfer confirmations.
+   - "Receipt": Standard receipts (ใบเสร็จรับเงิน).
+   - "Tax Invoice": Full or abbreviated tax invoices (ใบกำกับภาษี).
+   - "Invoice": Standard invoices or bills (ใบแจ้งหนี้).
+   - "Quotation": Price estimates or quotes (ใบเสนอราคา).
+   - "Purchase Order": Official buyer orders (ใบสั่งซื้อ / PO).
+   - "Credit Note": Sales returns or tax adjustments (ใบลดหนี้).
+   - "Debit Note": Additional charges or adjustments (ใบเพิ่มหนี้).
+   - "Bank Statement": Bank account activity reports (Statement บัญชีธนาคาร).
+   - "Bank Slip": Banking transfer confirmations (สลิปโอนเงิน).
 2. "transaction_type":
    - "Expense": Default for receipts/slips.
    - "Income": For transfer/money in.
@@ -26,7 +31,8 @@ Classification Rules:
 6. Extract "address" EXACTLY as written in the image. Do not search or complete it.
 7. Extract "items" with precision (name, qty, price, total).
 8. "description": A short summary of the items (e.g., "Dining at Hachiban").
-9. "requester": Name of the person requesting reimbursement (if found, otherwise null).
+9. "remarks": Any extra information or notes found (e.g., "P2024100016", "Promotion code").
+10. "requester": Name of the person requesting reimbursement (if found, otherwise null).
 
 Desired JSON Structure:
 {
@@ -42,7 +48,9 @@ Desired JSON Structure:
   "date": "YYYY-MM-DD",
   "currency": "THB",
   "total_amount": 0.00,
-  "tax_amount": 0.00,
+  "vat_amount": 0.00,
+  "vat_label": "Label for tax/vat (e.g., 'ภาษีมูลค่าเพิ่ม', 'VAT')",
+  "remarks": "Extra notes",
   "supplier": "Vendor for tax",
   "invoice_number": "Ref number",
   "tax_id": "Tax ID",
