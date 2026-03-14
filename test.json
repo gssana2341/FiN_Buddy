@@ -1,0 +1,171 @@
+{
+  "nodes": [
+    {
+      "parameters": {
+        "path": "line-webhook",
+        "options": {}
+      },
+      "id": "1",
+      "name": "LINE Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [400, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{ $json.events[0].message.type }}",
+              "value2": "image"
+            }
+          ]
+        }
+      },
+      "id": "2",
+      "name": "Is Image?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [620, 300]
+    },
+    {
+      "parameters": {
+        "url": "=https://api-data.line.me/v2/bot/message/{{ $node[\"LINE Webhook\"].json.events[0].message.id }}/content",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer <ใส่_LINE_TOKEN_ตรงนี้>"
+            }
+          ]
+        },
+        "responseFormat": "file",
+        "options": {}
+      },
+      "id": "3",
+      "name": "Get LINE Image",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [840, 200]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://backend:3000/receipts/line-upload",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-api-key",
+              "value": "f48a3d12d037063bebece0e49625b9065597c55056637fb7fa5f0dfb36d4dd7c"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "lineUid",
+              "value": "={{ $node[\"LINE Webhook\"].json.events[0].source.userId }}"
+            },
+            {
+              "parameterType": "formBinaryData",
+              "name": "receipt",
+              "inputDataFieldName": "data"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "4",
+      "name": "Send to Fin-Buddy AI",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [1060, 200]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "receipt-done",
+        "options": {}
+      },
+      "id": "5",
+      "name": "AI Result Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [400, 500]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.line.me/v2/bot/message/push",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer <ใส่_LINE_TOKEN_ตรงนี้>"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\"to\": \"{{ $json.lineUid }}\", \"messages\": [{\"type\": \"text\", \"text\": \"บันทึกเรียบร้อยครับ! 🧾\\nร้าน: {{ $json.store }}\\nวันที่: {{ $json.date }}\\nยอดรวม: {{ $json.total_amount }} บาท\"}]}",
+        "options": {}
+      },
+      "id": "6",
+      "name": "Push to LINE",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [620, 500]
+    }
+  ],
+  "connections": {
+    "1": {
+      "main": [
+        [
+          {
+            "node": "2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "2": {
+      "main": [
+        [
+          {
+            "node": "3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "3": {
+      "main": [
+        [
+          {
+            "node": "4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "5": {
+      "main": [
+        [
+          {
+            "node": "6",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}

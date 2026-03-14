@@ -1,0 +1,261 @@
+{
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "line-webhook",
+        "options": {}
+      },
+      "id": "1",
+      "name": "LINE Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [
+        380,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{ $json.body.events[0].message.type }}",
+              "value2": "image"
+            }
+          ]
+        }
+      },
+      "id": "2",
+      "name": "Is Image?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        600,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "url": "=https://api-data.line.me/v2/bot/message/{{ $node[\"LINE Webhook\"].json.body.events[0].message.id }}/content",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer E8S302cIC+bitc/iXjKOJz2kB3iDBte7MaSH+1wzjkDfMD4TtuwNOww9mIkhqQ6xF7eXp4hlkYpuQTbd0xivvm+I9JtNyUj9N3Ao/qZjGKTNqmHw1Xu1l1ZYbMXKvRglIeF8EQDoT+68ccBF7mDuwgdB04t89/1O/w1cDnyilFU="
+            }
+          ]
+        },
+        "responseFormat": "file",
+        "options": {}
+      },
+      "id": "3",
+      "name": "Get LINE Image",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        920,
+        140
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://backend:3000/receipts/line-upload",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-api-key",
+              "value": "f48a3d12d037063bebece0e49625b9065597c55056637fb7fa5f0dfb36d4dd7c"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "lineUid",
+              "value": "={{ $node[\"LINE Webhook\"].json.body.events[0].source.userId }}"
+            },
+            {
+              "parameterType": "formBinaryData",
+              "name": "receipt",
+              "inputDataFieldName": "data"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "4",
+      "name": "Send to Fin-Buddy AI",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        1140,
+        140
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "receipt-done",
+        "options": {}
+      },
+      "id": "5",
+      "name": "AI Result Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [
+        380,
+        440
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.line.me/v2/bot/message/push",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer E8S302cIC+bitc/iXjKOJz2kB3iDBte7MaSH+1wzjkDfMD4TtuwNOww9mIkhqQ6xF7eXp4hlkYpuQTbd0xivvm+I9JtNyUj9N3Ao/qZjGKTNqmHw1Xu1l1ZYbMXKvRglIeF8EQDoT+68ccBF7mDuwgdB04t89/1O/w1cDnyilFU="
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({\n  to: $node[\"AI Result Webhook\"].json.body.lineUid,\n  messages: [{\n    type: 'flex', \n    altText: '✅ บันทึกสำเร็จ: ' + $node[\"AI Result Webhook\"].json.body.total_amount + ' ' + ($node[\"AI Result Webhook\"].json.body.currency || 'THB'),\n    contents: {\n      type: 'bubble',\n      header: {\n        type: 'box',\n        layout: 'horizontal',\n        contents: [\n          { type: 'text', text: '✅ บันทึกสำเร็จ', weight: 'bold', size: 'sm', color: '#1db446', flex: 0 },\n          { type: 'spacer' }\n        ],\n        backgroundColor: '#f0f9f1',\n        paddingTop: 'md',\n        paddingBottom: 'md'\n      },\n      body: {\n        type: 'box',\n        layout: 'vertical',\n        contents: [\n          { type: 'box', layout: 'horizontal', contents: [\n            { type: 'text', text: 'จำนวนเงิน', size: 'xs', color: '#8c8c8c', flex: 4, gravity: 'center' },\n            { type: 'text', text: $node[\"AI Result Webhook\"].json.body.total_amount + ' ' + ($node[\"AI Result Webhook\"].json.body.currency || 'THB'), size: 'xl', weight: 'bold', align: 'start', flex: 6 }\n          ] },\n          { type: 'box', layout: 'horizontal', margin: 'xs', contents: [\n            { type: 'text', text: 'ประเภทรายการ', size: 'xs', color: '#8c8c8c', flex: 4 },\n            { type: 'text', text: ($node[\"AI Result Webhook\"].json.body.transaction_type === 'Income' ? 'รายรับ' : 'รายจ่าย'), size: 'sm', weight: 'bold', align: 'start', flex: 6 }\n          ] },\n          { type: 'box', layout: 'horizontal', margin: 'md', contents: [\n            { type: 'text', text: 'ประเภทเอกสาร', size: 'xs', color: '#8c8c8c', flex: 4 },\n            { type: 'text', text: ($node[\"AI Result Webhook\"].json.body.document_type === 'Tax Invoice (Full)' ? 'ใบกำกับภาษี' : ($node[\"AI Result Webhook\"].json.body.document_type === 'Tax Invoice (ABB)' ? 'ใบเสร็จ/ใบกำกับภาษี' : ($node[\"AI Result Webhook\"].json.body.document_type === 'Retail Receipt' ? 'ใบเสร็จรับเงิน' : ($node[\"AI Result Webhook\"].json.body.document_type === 'Bank Slip' ? 'สลิปออนไลน์' : 'เอกสารอื่นๆ')))), size: 'sm', align: 'start', flex: 6, wrap: true }\n          ] },\n          { type: 'box', layout: 'horizontal', margin: 'sm', contents: [\n            { type: 'text', text: 'เลขที่เอกสาร', size: 'xs', color: '#8c8c8c', flex: 4 },\n            { type: 'text', text: ($node[\"AI Result Webhook\"].json.body.invoice_number || 'ไม่ระบุ'), size: 'sm', align: 'start', flex: 6, wrap: true }\n          ] },\n          { type: 'box', layout: 'horizontal', margin: 'sm', contents: [\n            { type: 'text', text: 'หมวดหมู่', size: 'xs', color: '#8c8c8c', flex: 4 },\n            { type: 'text', text: ($node[\"AI Result Webhook\"].json.body.category === 'Food & Beverage' ? '🍴 อาหาร & รับรอง' : ($node[\"AI Result Webhook\"].json.body.category === 'Shopping' ? '🛍️ สินค้า/จัดซื้อ' : ($node[\"AI Result Webhook\"].json.body.category === 'Transport' ? '🚗 เดินทาง/ขนส่ง' : ($node[\"AI Result Webhook\"].json.body.category === 'Healthcare' ? '🏥 สุขภาพ/แพทย์' : ($node[\"AI Result Webhook\"].json.body.category === 'Utilities' ? '💡 ค่าน้ำ/ไฟ/เน็ต' : ($node[\"AI Result Webhook\"].json.body.category === 'Investment' ? '📈 ลงทุน/ออม' : '💰 อื่นๆ')))))), size: 'sm', align: 'start', flex: 6, wrap: true }\n          ] },\n          { type: 'box', layout: 'horizontal', margin: 'sm', contents: [\n            { type: 'text', text: 'วันที่', size: 'xs', color: '#8c8c8c', flex: 4 },\n            { type: 'text', text: $node[\"AI Result Webhook\"].json.body.date, size: 'sm', align: 'start', flex: 6 }\n          ] },\n          { type: 'box', layout: 'horizontal', margin: 'sm', contents: [\n            { type: 'text', text: 'ร้านค้า', size: 'xs', color: '#8c8c8c', flex: 4 },\n            { type: 'text', text: ($node[\"AI Result Webhook\"].json.body.store || 'ไม่ระบุ'), size: 'sm', weight: 'bold', align: 'start', flex: 6, wrap: true }\n          ] },\n          { type: 'separator', margin: 'xl' },\n          { type: 'text', text: 'รายการสินค้า', weight: 'bold', size: 'md', margin: 'xl' },\n          { type: 'box', layout: 'vertical', margin: 'md', contents: $node[\"AI Result Webhook\"].json.body.items ? $node[\"AI Result Webhook\"].json.body.items.slice(0, 5).map((it, idx) => ({\n            type: 'box',\n            layout: 'horizontal',\n            margin: (idx === 0 ? 'none' : 'sm'),\n            contents: [\n              { type: 'text', text: (idx + 1) + '. ' + it.name, size: 'xs', color: '#555555', flex: 7, wrap: true },\n              { type: 'text', text: it.total + ' ' + ($node[\"AI Result Webhook\"].json.body.currency || 'THB'), size: 'xs', align: 'start', color: '#555555', flex: 3 }\n            ]\n          })) : [{ type: 'text', text: 'ไม่พบรายละเอียด', size: 'xs', color: '#aaaaaa' }] },\n          { type: 'separator', margin: 'xl' },\n          { type: 'box', layout: 'horizontal', margin: 'md', contents: [\n            { type: 'text', text: 'ผู้ขาย/ร้านค้า', size: 'xs', color: '#8c8c8c', weight: 'bold', flex: 4 },\n            { type: 'text', text: ($node[\"AI Result Webhook\"].json.body.business_name || $node[\"AI Result Webhook\"].json.body.store || 'ไม่ระบุ'), size: 'xs', color: '#555555', align: 'start', flex: 6, wrap: true }\n          ] },\n          { type: 'box', layout: 'horizontal', margin: 'sm', contents: [\n            { type: 'text', text: 'ที่อยู่ผู้ขาย', size: 'xs', color: '#8c8c8c', weight: 'bold', flex: 4 },\n            { type: 'text', text: ($node[\"AI Result Webhook\"].json.body.address || 'ไม่ระบุ'), size: 'xs', color: '#555555', align: 'start', flex: 6, wrap: true }\n          ] }\n        ]\n      }\n    }\n  }]\n}) }}",
+        "options": {}
+      },
+      "id": "6",
+      "name": "Push Result to LINE",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        600,
+        440
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.line.me/v2/bot/message/reply",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer E8S302cIC+bitc/iXjKOJz2kB3iDBte7MaSH+1wzjkDfMD4TtuwNOww9mIkhqQ6xF7eXp4hlkYpuQTbd0xivvm+I9JtNyUj9N3Ao/qZjGKTNqmHw1Xu1l1ZYbMXKvRglIeF8EQDoT+68ccBF7mDuwgdB04t89/1O/w1cDnyilFU="
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ replyToken: $json.body.events[0].replyToken, messages: [{ type: 'text', text: 'ทักทายได้ครับพี่! แต่ถ้าอยากให้ผมช่วยบันทึกค่าใช้จ่าย รบกวนส่งเป็นรูปใบเสร็จมาให้ผมหน่อยนะครับ 🧾✨' }] }) }}"
+      },
+      "id": "7",
+      "name": "Reply to Text",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        820,
+        340
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.line.me/v2/bot/chat/loading/start",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer E8S302cIC+bitc/iXjKOJz2kB3iDBte7MaSH+1wzjkDfMD4TtuwNOww9mIkhqQ6xF7eXp4hlkYpuQTbd0xivvm+I9JtNyUj9N3Ao/qZjGKTNqmHw1Xu1l1ZYbMXKvRglIeF8EQDoT+68ccBF7mDuwgdB04t89/1O/w1cDnyilFU="
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({\n  chatId: $node[\"LINE Webhook\"].json.body.events[0].source.userId,\n  loadingSeconds: 30\n}) }}",
+        "options": {}
+      },
+      "id": "8",
+      "name": "Show Loading",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        720,
+        40
+      ]
+    }
+  ],
+  "connections": {
+    "1": {
+      "main": [
+        [
+          {
+            "node": "2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "2": {
+      "main": [
+        [
+          {
+            "node": "8",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "7",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "8": {
+      "main": [
+        [
+          {
+            "node": "3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "3": {
+      "main": [
+        [
+          {
+            "node": "4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "5": {
+      "main": [
+        [
+          {
+            "node": "6",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}
